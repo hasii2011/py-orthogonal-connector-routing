@@ -12,7 +12,14 @@ if TYPE_CHECKING:
     from orthogonalrouting.graph.GraphVertex import GraphVertex
 
 
-class GraphEdge(IEdge):
+class GraphEdge(IEdge['GraphVertex']):
+    """
+    Edge connecting two GraphVertex endpoints.
+
+    IEdge['GraphVertex'] specializes the generic node type N as GraphVertex.
+    Quotes are required because GraphVertex is only imported under
+    TYPE_CHECKING to avoid a circular import with GraphVertex.py.
+    """
 
     def __init__(self):
 

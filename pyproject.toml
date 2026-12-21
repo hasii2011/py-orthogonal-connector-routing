@@ -13,25 +13,28 @@ maintainers = [{name = 'Humberto A. Sanchez II', email = 'Humbert.A.Sanchez.II@g
 keywords = ['layout', 'diagram', 'routing', 'python',]
 
 dependencies = [
-    'codeallybasic>=1.40.0',
+    'codeallybasic>=1.41.0',
 ]
 
 [project.optional-dependencies]
 test = [
-    'mypy==2.2.0',
-    'mypy-extensions==1.1.0',
+    'mypy==2.5.0',
+    'mypy-extensions==1.2.0',
+    'mypy-plugins-ally>=1.0.0',
     'types-Deprecated==1.2.9.20240311',
     'html-testRunner~=1.2.1',
     'codeallybasic==1.40.0',
-    'wxPython==4.2.5',
-',
 ]
 
 deploy = [
     'wheel==0.47.0',
     'setuptools==83.0.0',
-    'twine==6.2.0',
-    'build==1.5.1',
+    'twine==7.0.0',
+    'build==1.6.1',
+]
+
+demo = [
+    'wxPython==4.3.1',
 ]
 
 [project.urls]

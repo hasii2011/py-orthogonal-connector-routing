@@ -11,7 +11,6 @@ from logging import getLogger
 from sys import float_info
 from sys import maxsize
 
-from orthogonalrouting.graph.Edge import Edge
 from orthogonalrouting.graph.GraphEdge import GraphEdge
 from orthogonalrouting.graph.GraphVertex import GraphVertex
 from orthogonalrouting.graph.Node import Node
@@ -71,26 +70,26 @@ class DijkstraAlgorithm(ISearchAlgorithm):
             newSmallest: GraphVertex = self._minPriorityQueue.dequeue()
             self._visited.append(newSmallest)
             for e in newSmallest.edges:
-                edge: Edge = cast(Edge, e)
+                edge: GraphEdge = cast(GraphEdge, e)
                 # var possiblyUnvisitedNode = edge.Source == newSmallest ? edge.Destination : edge.Source;
                 # possiblyUnvisitedNode: Node = edge.destination if edge.source == newSmallest else edge.source
                 if edge.source == newSmallest:
-                    possiblyUnvisitedNode: Node = edge.destination
+                    possiblyUnvisitedNode: GraphVertex = edge.destination
                 else:
                     possiblyUnvisitedNode = edge.source
 
-                if possiblyUnvisitedNode in self._visited:
+                if possiblyUnvisitedNode not in self._visited:
                     altPath = self._totalCosts[newSmallest] + edge.weight
                     if possiblyUnvisitedNode in self._totalCosts.keys() and altPath < self._totalCosts[possiblyUnvisitedNode]:
                         self._totalCosts[possiblyUnvisitedNode]    = altPath
                         self._previousNodes[possiblyUnvisitedNode] = newSmallest
-                        self._previousNodes[possiblyUnvisitedNode] = edge
+                        self._paths[possiblyUnvisitedNode]         = edge
 
                         self._minPriorityQueue.updatePriority(possiblyUnvisitedNode, round(altPath))
 
-        edges:        Edges = Edges([])
-        last:         Node  = tree.find(x=finishNode.x, y=finishNode.y)
-        shortestPath: Nodes = nodesFactory()
+        edges:        Edges       = Edges([])
+        last:         GraphVertex = cast(GraphVertex, tree.find(x=finishNode.x, y=finishNode.y))
+        shortestPath: Nodes       = nodesFactory()
 
         while last in self._previousNodes.keys():
             edges.append(self._paths[last].data)

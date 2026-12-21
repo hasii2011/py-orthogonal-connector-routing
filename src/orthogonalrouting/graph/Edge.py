@@ -8,7 +8,14 @@ from orthogonalrouting.graph.interfaces.IEdge import Edges
 from orthogonalrouting.graph.interfaces.IEdge import IEdge
 
 
-class Edge(IEdge):
+class Edge(IEdge[Node]):
+    """
+    Edge connecting two Node endpoints.
+
+    IEdge[Node] specializes the generic node type N as Node. No quotes are
+    needed because Node is imported directly at runtime with no circular
+    import.
+    """
 
     def __init__(self):
         self.logger: Logger = getLogger(__name__)

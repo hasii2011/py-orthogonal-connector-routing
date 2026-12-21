@@ -1,18 +1,18 @@
 wheel==0.47.0
 setuptools==83.0.0
-twine==6.2.0
-build==1.5.1
+twine==7.0.0
+build==1.6.1
 
 html-testRunner~=1.2.1
-mypy==2.2.0
+mypy==2.5.0
 
-mypy-extensions==1.1.0
+mypy-extensions==1.2.0
 
-codeallybasic==1.40.0
+codeallybasic==1.41.0
 nanoid==2.0.0
 
 # For developer
-buildlackey==2.0.0
+buildlackey==2.1.0
 
 
 # For demo app; Not as package requirement

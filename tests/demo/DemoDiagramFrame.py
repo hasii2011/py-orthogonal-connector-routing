@@ -1,5 +1,7 @@
 
 from typing import cast
+from typing import Tuple
+from typing import Union
 
 from logging import Logger
 from logging import getLogger
@@ -25,6 +27,7 @@ from wx import Pen
 from wx import PenInfo
 from wx import Rect
 from wx import ScrolledWindow
+from wx import Size
 from wx import WHITE
 from wx import WHITE_BRUSH
 from wx import Window
@@ -66,7 +69,9 @@ class DemoDiagramFrame(ScrolledWindow):
         self.SetScrollbars(PIXELS_PER_UNIT_X, PIXELS_PER_UNIT_Y, nbrUnitsX, nbrUnitsY, initPosX, initPosY, False)
 
         # paint related
-        w, h = self.GetSize()
+        size: Size = self.GetSize()
+        w: int = size.GetWidth()
+        h: int = size.GetHeight()
         self._workingBitmap    = Bitmap(w, h)   # double buffering
         self._backgroundBitmap = Bitmap(w, h)
 
@@ -92,7 +97,7 @@ class DemoDiagramFrame(ScrolledWindow):
         self._diagramGenerator = value
 
     # noinspection PyUnusedLocal
-    def Refresh(self, eraseBackground: bool = True, rect: Rect = None):
+    def Refresh(self, eraseBackground: bool = True, rect: Union[Rect, Tuple[int, int, int, int], None] = None):
         self.onPaint(cast(PaintEvent, None))
 
     # noinspection PyUnusedLocal
@@ -100,7 +105,9 @@ class DemoDiagramFrame(ScrolledWindow):
 
         dc: PaintDC = PaintDC(self)
 
-        w, h = self.GetSize()
+        size: Size = self.GetSize()
+        w: int = size.GetWidth()
+        h: int = size.GetHeight()
 
         mem: MemoryDC = self.createDC(w, h)
         mem.SetBackground(Brush(self.GetBackgroundColour()))

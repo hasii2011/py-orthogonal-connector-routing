@@ -89,10 +89,10 @@ class PriorityQueue(IPriorityQueue):
 
         self._debugPrintHeap('after enqueue')
 
-    def dequeue(self) -> D:     # type: ignore
+    def dequeue(self) -> D:
 
         if self.isEmpty is True:
-            return cast(D, None)
+            return None
         elif self._count == 1:
             tmp: D = self._heap[IDX_MAXIMUM_HEAP_ENTRY].data
             self._heap[IDX_MAXIMUM_HEAP_ENTRY] = NO_HEAP_NODE
@@ -258,7 +258,7 @@ class PriorityQueue(IPriorityQueue):
         return result < 0 | (result == 0 & higher.id < lower.id)
 
     def _initializeHeap(self, capacity: int = DEFAULT_CAPACITY):
-        self._heap = cast(Heap, [NO_HEAP_NODE] * capacity)
+        self._heap = [NO_HEAP_NODE] * capacity
 
     def _resizeHeap(self):
 
@@ -335,7 +335,7 @@ class PriorityQueue(IPriorityQueue):
 
         prettyHeap: str = f'{osLineSep}{msg}{osLineSep}'
         for hp in self._heap:
-            heapNode: HeapNode = cast(HeapNode, hp)
+            heapNode: HeapNode = hp
             if heapNode != NO_HEAP_NODE:
                 prettyHeap = f'{prettyHeap}{osLineSep}\t{heapNode.positionInQueue} - {heapNode}'
 
