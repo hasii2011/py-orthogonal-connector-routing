@@ -5,8 +5,6 @@ from typing import Any
 from logging import Logger
 from logging import getLogger
 
-from copy import deepcopy
-
 from dataclasses import dataclass
 
 from orthogonalrouting.graph.Node import NO_NODE
@@ -75,6 +73,13 @@ class PriorityBST(IPriorityBST):
         self._nodes = nodes
 
     def buildTree(self, nodes: Nodes):
+        """
+        Build the priority BST from nodes.
+
+        Uses a shallow copy (`Nodes(list(nodes))`) instead of `deepcopy` so
+        sorting and slicing do not reorder the caller's list while keeping
+        the exact same vertex object references (emulating C#'s `.ToList()`).
+        """
 
         if nodes is None or len(nodes) == 0:
             return
@@ -83,7 +88,7 @@ class PriorityBST(IPriorityBST):
         self.nodes = nodes
 
         # orderedNodes = nodes.OrderBy(node= > node.Y).ToList();
-        orderedNodes: Nodes = deepcopy(nodes)
+        orderedNodes: Nodes = Nodes(list(nodes))
         orderedNodes.sort(key=self._nodeSortY)
         # var last = orderedNodes.Last();
         last: INode = orderedNodes[-1]
@@ -135,11 +140,20 @@ class PriorityBST(IPriorityBST):
         return node in self._nodes
 
     def insert(self, node: INode):
+        """
+        Insert node and rebuild the tree.
+
+        Uses `toList: Nodes = Nodes(list(self._nodes))` — a shallow copy
+        that duplicates only the outer list container while keeping the
+        same vertex references, emulating C#'s `this.Nodes.ToList()`.
+        Using `deepcopy` would detach tree vertices from `self._nodes`
+        and break edge/shortest-path lookups.
+        """
         if node is None:
             return
         self._nodes.append(node)
         #  this.BuildTree(this.Nodes.ToList());
-        toList = deepcopy(self._nodes)
+        toList: Nodes = Nodes(list(self._nodes))
         self.buildTree(nodes=toList)
 
     def remove(self, node: INode):
@@ -164,11 +178,18 @@ class PriorityBST(IPriorityBST):
         return self._nodes
 
     def _buildSubTree(self, nodes: Nodes, parent: PriorityBSTNode, isLeft: bool):
+        """
+        Recursively build a left or right subtree from nodes.
+
+        Uses a shallow copy (`Nodes(list(nodes))`) instead of `deepcopy` so
+        the subtree stores the same vertex instances as `self._nodes`
+        (emulating C#'s `.ToList()`).
+        """
         if len(nodes) == 0:
             return
 
         nodes.sort(key=self._nodeSortY)
-        orderedNodes: Nodes = deepcopy(nodes)
+        orderedNodes: Nodes = Nodes(list(nodes))
         last:         INode = orderedNodes[-1]
         if isLeft is True:
             parent.left = PriorityBSTNode(data=last, parent=parent)

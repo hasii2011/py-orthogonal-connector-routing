@@ -7,10 +7,11 @@ name='orthogonalrouting'
 dynamic = ["version"]
 description = 'Python Implementation of an Orthogonal Routing Algorithm'
 readme = "README.md"
-license = 'AGPL-1.0-or-later'
 authors = [{name = 'Humberto A. Sanchez II', email = 'Humbert.A.Sanchez.II@gmail.com'}]
 maintainers = [{name = 'Humberto A. Sanchez II', email = 'Humbert.A.Sanchez.II@gmail.com'}]
 keywords = ['layout', 'diagram', 'routing', 'python',]
+license = 'AGPL-3.0-or-later'
+license-files = ['LICENSE']
 
 dependencies = [
     'codeallybasic>=1.41.0',

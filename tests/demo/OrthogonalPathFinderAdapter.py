@@ -35,6 +35,9 @@ class OrthogonalPathFinderAdapter:
                                                                               maxWidth=800, maxHeight=450,
                                                                               searchAlgorithm=SearchAlgorithm.Dijkstra, targetConnector=connector)
 
+        self._diagramGenerator.algorithmResults = results
+        self._diagramGenerator.connector        = connector
+
         self.logger.info(f'{results.connections=}')
         self.logger.info(f'{results.intersections=}')
 

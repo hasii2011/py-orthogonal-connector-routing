@@ -65,10 +65,10 @@ TopCollision            = XRightValue
 XAxisItems = NewType('XAxisItems', Dict[YBottomValue, XRightValue])
 YAxisItems = NewType('YAxisItems', Dict[XRightValue,  YBottomValue])
 
-LeftCollisions           = NewType('LeftCollisions',           List[LeftCollision])
-RightCollisions          = NewType('RightCollisions',          List[LeftCollision])
-VerticalMiddleCollisions = NewType('VerticalMiddleCollisions', List[VerticalMiddleCollision])
-TopCollisions            = NewType('TopCollisions',            List[TopCollision])
+type LeftCollisions           = List[LeftCollision]
+type RightCollisions          = List[RightCollision]
+type VerticalMiddleCollisions = List[VerticalMiddleCollision]
+type TopCollisions            = List[TopCollision]
 
 
 class OrthogonalPathFinder(IOrthogonalPathFinder):
@@ -141,6 +141,14 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
     # noinspection PyChainedComparisons
     def createLeadLines(self, items: InputList, maxWidth: int, maxHeight: int) -> Connections:
+        """
+        Generate orthogonal horizontal and vertical lead lines around each item
+        for use as the routing graph.
+
+        For each item, emits three vertical lines (left edge, right edge, and
+        horizontal median) and three horizontal lines (top edge, bottom edge,
+        and vertical median), clipped against colliding items.
+        """
 
         maxWidth  = maxWidth - self._margin     # TODO: Don't modify input parameters
         maxHeight = maxHeight - self._margin    # TODO: Don't modify input parameters
@@ -165,9 +173,9 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
             item = i
             # Vertical Lines
 
-            leftCollisions:           LeftCollisions           = LeftCollisions([])
-            rightCollisions:          RightCollisions          = RightCollisions([])
-            verticalMiddleCollisions: VerticalMiddleCollisions = VerticalMiddleCollisions([])
+            leftCollisions:           LeftCollisions           = []
+            rightCollisions:          RightCollisions          = []
+            verticalMiddleCollisions: VerticalMiddleCollisions = []
             median = self._calculateMedian(a=item.x, b=item.right)
 
             for r in yAxisItems.keys():
@@ -187,26 +195,49 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
                 if median >= rangeValue.x and median <= rangeValue.right:
                     verticalMiddleCollisions.append(yAxisItems[rangeValue])
 
-            cData: CollisionData = CollisionData()          # C# name was data, ugh
+            # Left vertical lead line along item.x - margin (full height, clipped by collisions)
+            cData: CollisionData = CollisionData()
 
             cData.startPoint   = item.y - self._margin
             cData.startX       = item.x - self._margin
-            cData.endX         = self._calculateMedian(a=item.x, b=item.right)
-            cData.endY         = item.y - self._margin
-            cData.oppositeSide = item.bottom + self._margin
+            cData.startY       = self._margin
+            cData.endX         = item.x - self._margin
+            cData.endY         = maxHeight
             cData.maximum      = maxHeight
             cData.isVertical   = True
 
             detectedCollisions:     DetectedCollisions = self._fromLeftCollisionsToDetectedCollisions(leftCollisions=leftCollisions)
             detectedLeftCollisions: Connections        = self._collisionDetection.detectCollision(detectedCollisions, cData)
-
             self._connections = Connections(self._connections + detectedLeftCollisions)
+
+            # Right vertical lead line along item.right + margin (reuses cData bounds)
+            cData.startX = cData.endX = item.right + self._margin
+
+            detectedCollisions      = self._fromLeftCollisionsToDetectedCollisions(leftCollisions=rightCollisions)
+            detectedRightCollisions: Connections = self._collisionDetection.detectCollision(detectedCollisions, cData)
+            self._connections = Connections(self._connections + detectedRightCollisions)
+
+            # Vertical middle lead line through the item's horizontal median (top/bottom stubs)
+            vData: CollisionData = CollisionData()
+
+            vData.startPoint   = item.y - self._margin
+            vData.startX       = median
+            vData.startY       = self._margin
+            vData.endX         = median
+            vData.endY         = item.y - self._margin
+            vData.oppositeSide = item.bottom + self._margin
+            vData.maximum      = maxHeight
+            vData.isVertical   = True
+
+            detectedCollisions = self._fromLeftCollisionsToDetectedCollisions(leftCollisions=verticalMiddleCollisions)
+            detectedVerticalCollisions: Connections = self._collisionDetection.connectorPointsCollisionDetection(detectedCollisions, vData)
+            self._connections = Connections(self._connections + detectedVerticalCollisions)
             # end of Vertical lines
 
             # Horizontal lines
-            topCollisions:              TopCollisions = TopCollisions([])
-            bottomCollisions:           TopCollisions = TopCollisions([])
-            horizontalMiddleCollisions: TopCollisions = TopCollisions([])
+            topCollisions:              TopCollisions = []
+            bottomCollisions:           TopCollisions = []
+            horizontalMiddleCollisions: TopCollisions = []
 
             median = self._calculateMedian(item.y, item.bottom)
             for rKey in xAxisItems.keys():

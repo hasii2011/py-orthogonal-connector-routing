@@ -1,7 +1,6 @@
 
 from typing import cast
-from typing import Tuple
-from typing import Union
+from typing import Optional
 
 from logging import Logger
 from logging import getLogger
@@ -25,7 +24,6 @@ from wx import PaintDC
 from wx import PaintEvent
 from wx import Pen
 from wx import PenInfo
-from wx import Rect
 from wx import ScrolledWindow
 from wx import Size
 from wx import WHITE
@@ -35,7 +33,11 @@ from wx import Window
 # noinspection PyUnresolvedReferences
 from wx.core import PenStyle
 
+from orthogonalrouting.models.AlgorithmResults import AlgorithmResults
+from orthogonalrouting.models.Connection import Connections
 from orthogonalrouting.models.IInput import IInput
+from orthogonalrouting.models.logicModels.Connector import Connector
+from orthogonalrouting.models.Point import Points
 from tests.demo.DemoItem import DemoItems
 from tests.demo.DiagramGenerator import DiagramGenerator
 
@@ -46,9 +48,14 @@ PIXELS_PER_UNIT_X: int = 20
 PIXELS_PER_UNIT_Y: int = 20
 
 
-DEFAULT_PEN:       Pen   = BLACK_PEN
-DEFAULT_BRUSH:     Brush = WHITE_BRUSH
-DEFAULT_FONT_SIZE: int = 10
+DEFAULT_PEN:       Pen    = BLACK_PEN
+DEFAULT_BRUSH:     Brush  = WHITE_BRUSH
+DEFAULT_FONT_SIZE: int    = 10
+LEAD_LINE_COLOR:     Colour = Colour(100, 149, 237)
+INTERSECTION_COLOR:  Colour = Colour(220, 60, 60)
+INTERSECTION_RADIUS: int    = 3
+PATH_COLOR:          Colour = Colour(0, 150, 0)
+PATH_WIDTH:          int    = 3
 
 
 class DemoDiagramFrame(ScrolledWindow):
@@ -97,10 +104,6 @@ class DemoDiagramFrame(ScrolledWindow):
         self._diagramGenerator = value
 
     # noinspection PyUnusedLocal
-    def Refresh(self, eraseBackground: bool = True, rect: Union[Rect, Tuple[int, int, int, int], None] = None):
-        self.onPaint(cast(PaintEvent, None))
-
-    # noinspection PyUnusedLocal
     def onPaint(self, event: PaintEvent):
 
         dc: PaintDC = PaintDC(self)
@@ -117,9 +120,18 @@ class DemoDiagramFrame(ScrolledWindow):
 
         self._drawGrid(memDC=mem, width=w, height=h, startX=x, startY=y)
 
+        algorithmResults: Optional[AlgorithmResults] = self._diagramGenerator.algorithmResults
+        if algorithmResults is not None:
+            self.drawConnections(dc=mem, connections=algorithmResults.connections)
+            self.drawIntersections(dc=mem, intersections=algorithmResults.intersections)
+
         demoItems: DemoItems = self._diagramGenerator.demoItems
-        for item in demoItems:
-            self.drawNode(dc=mem, item=item)
+        for idx, item in enumerate(demoItems):
+            self.drawNode(dc=mem, item=item, name=f'Item {idx}')
+
+        connector: Optional[Connector] = self._diagramGenerator.connector
+        if connector is not None:
+            self.drawConnectorPath(dc=mem, connector=connector)
 
         dc.Blit(0, 0, w, h, mem, x, y)
 
@@ -147,7 +159,63 @@ class DemoDiagramFrame(ScrolledWindow):
 
         return dc
 
-    def drawNode(self, dc: DC, item: IInput):
+    def drawConnections(self, dc: DC, connections: Connections):
+        """
+        Draw the orthogonal lead lines produced by the path finder.
+
+        Args:
+            dc:          Device context to draw onto.
+            connections: Lead line segments to render.
+        """
+        savePen: Pen = dc.GetPen()
+        leadPen: Pen = Pen(LEAD_LINE_COLOR, 1)
+        dc.SetPen(leadPen)
+
+        for connection in connections:
+            dc.DrawLine(connection.start.x, connection.start.y, connection.end.x, connection.end.y)
+
+        dc.SetPen(savePen)
+
+    def drawIntersections(self, dc: DC, intersections: Points):
+        """
+        Draw small filled markers at each lead-line intersection point.
+
+        Args:
+            dc:            Device context to draw onto.
+            intersections: Computed intersection vertices to render.
+        """
+        savePen:          Pen   = dc.GetPen()
+        saveBrush:        Brush = dc.GetBrush()
+        intersectionPen:  Pen   = Pen(INTERSECTION_COLOR, 1)
+        intersectionBrush: Brush = Brush(INTERSECTION_COLOR)
+        dc.SetPen(intersectionPen)
+        dc.SetBrush(intersectionBrush)
+
+        for point in intersections:
+            dc.DrawCircle(point.x, point.y, INTERSECTION_RADIUS)
+
+        dc.SetPen(savePen)
+        dc.SetBrush(saveBrush)
+
+    def drawConnectorPath(self, dc: DC, connector: Connector):
+        """
+        Draw the routed orthogonal shortest path for connector on top of
+        the diagram items.
+
+        Args:
+            dc:        Device context to draw onto.
+            connector: Connector whose connectorPath segments are rendered.
+        """
+        savePen: Pen = dc.GetPen()
+        pathPen: Pen = Pen(PATH_COLOR, PATH_WIDTH)
+        dc.SetPen(pathPen)
+
+        for segment in connector.connectorPath:
+            dc.DrawLine(segment.start.x, segment.start.y, segment.end.x, segment.end.y)
+
+        dc.SetPen(savePen)
+
+    def drawNode(self, dc: DC, item: IInput, name: str = 'TBD'):
 
         savePen:   Pen   = dc.GetPen()
         saveBrush: Brush = dc.GetBrush()
@@ -161,7 +229,7 @@ class DemoDiagramFrame(ScrolledWindow):
         height: int = item.height
 
         dc.DrawRectangle(x=x, y=y, width=width, height=height)
-        (headerX, headerY, headerW, headerH) = self._drawHeader(dc=dc, item=item, name='TBD')
+        (headerX, headerY, headerW, headerH) = self._drawHeader(dc=dc, item=item, name=name)
         y = headerY + headerH
 
         dc.DrawLine(x, y + 10, x + width, y + 10)

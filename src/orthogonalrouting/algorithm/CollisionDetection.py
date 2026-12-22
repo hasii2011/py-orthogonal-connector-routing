@@ -57,7 +57,6 @@ class CollisionDetection:
         collisionConnections: Connections = Connections([])
 
         if len(detectedCollisions) == 0:
-            self._createConnection(data.startX, data.oppositeSide, data.endX, data.maximum, collisionConnections)   # Ugh will update collisionConnections
             if data.isVertical is True:
                 self._createConnection(data.startX, data.oppositeSide, data.endX, data.maximum, collisionConnections)
             else:

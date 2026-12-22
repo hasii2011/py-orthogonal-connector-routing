@@ -83,6 +83,7 @@ class DemoOrthogonalRouting(App):
 
         adapter: OrthogonalPathFinderAdapter = OrthogonalPathFinderAdapter(self._diagramGenerator)
         adapter.runDefaultDemo()
+        self._diagramFrame.Refresh()
 
 
 if __name__ == '__main__':
