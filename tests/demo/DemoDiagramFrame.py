@@ -29,9 +29,7 @@ from wx import Size
 from wx import WHITE
 from wx import WHITE_BRUSH
 from wx import Window
-# I know it is there
-# noinspection PyUnresolvedReferences
-from wx.core import PenStyle
+from wx import PenStyle
 
 from orthogonalrouting.models.AlgorithmResults import AlgorithmResults
 from orthogonalrouting.models.Connection import Connections
@@ -103,8 +101,7 @@ class DemoDiagramFrame(ScrolledWindow):
     def diagramGenerator(self, value):
         self._diagramGenerator = value
 
-    # noinspection PyUnusedLocal
-    def onPaint(self, event: PaintEvent):
+    def onPaint(self, _event: PaintEvent):
 
         dc: PaintDC = PaintDC(self)
 

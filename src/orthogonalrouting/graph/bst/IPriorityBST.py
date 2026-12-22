@@ -1,24 +1,24 @@
 
-from typing import TYPE_CHECKING
 from typing import Any
+from typing import Optional
+from typing import TYPE_CHECKING
 
 from abc import ABC
 from abc import abstractmethod
 
 from orthogonalrouting.graph.Node import Node
 from orthogonalrouting.graph.Nodes import Nodes
+from orthogonalrouting.graph.interfaces.INode import INode
 
 if TYPE_CHECKING:
     from orthogonalrouting.graph.bst.PriorityBST import PriorityBSTNode
-
-from orthogonalrouting.graph.interfaces.INode import INode
 
 
 class IPriorityBST(ABC):
 
     @property
     @abstractmethod
-    def rootBSTNode(self) -> 'PriorityBSTNode':
+    def rootBSTNode(self) -> Optional['PriorityBSTNode']:
         pass
 
     @property
@@ -48,7 +48,7 @@ class IPriorityBST(ABC):
 
     # IEnumerator<N> GetEnumerator();
     @abstractmethod
-    def find(self, x: int = -1, y: int = -1, key: Any = None, node: Node = None) -> Node:
+    def find(self, x: int = -1, y: int = -1, key: Any = None, node: Optional[INode] = None) -> Node:
         """
         Find the node at location, Node or by an associated key
         Args:
@@ -72,7 +72,13 @@ class IPriorityBST(ABC):
         pass
 
     @abstractmethod
-    def remove(self, node: INode):
+    def remove(self, node: Optional[INode]):
+        """
+        Remove node from the tree if present.
+
+        Accepts Optional[INode] so callers passing a None result from find()
+        are handled as a safe no-op, matching the original C# guard.
+        """
         pass
 
     @abstractmethod

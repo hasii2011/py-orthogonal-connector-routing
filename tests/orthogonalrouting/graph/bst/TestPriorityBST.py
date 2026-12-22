@@ -1,9 +1,12 @@
 
+from typing import Optional
+
 from unittest import TestSuite
 from unittest import main as unitTestMain
 
 from codeallybasic.UnitTestBase import UnitTestBase
 
+from orthogonalrouting.graph.Node import NO_NODE
 from orthogonalrouting.graph.Node import Node
 from orthogonalrouting.graph.Nodes import Nodes
 from orthogonalrouting.graph.interfaces.INode import INode
@@ -53,11 +56,44 @@ class TestPriorityBST(UnitTestBase):
         foundNode: INode = self._priorityBST.find(key='[300,700]')
         self.assertEqual(self._nodes[2], foundNode, 'Incorrect Node')
 
+    def testInsert(self):
+        originalCount: int = self._priorityBST.count
+        newNode: Node = Node(x=450, y=550)
+
+        self._priorityBST.insert(node=newNode)
+
+        self.assertEqual(originalCount + 1, self._priorityBST.count, 'Count should increment after insert')
+        self.assertEqual(newNode, self._priorityBST.find(x=450, y=550), 'Inserted node should be findable')
+
+    def testRemove(self):
+        originalCount: int = self._priorityBST.count
+        target: Node = self._nodes[2]
+
+        self._priorityBST.remove(node=target)
+
+        self.assertEqual(originalCount - 1, self._priorityBST.count, 'Count should decrement after remove')
+        self.assertEqual(NO_NODE, self._priorityBST.find(node=target), 'Removed node should not be findable')
+
+    def testRemoveNone(self):
+        originalCount: int = self._priorityBST.count
+
+        self._priorityBST.remove(node=None)
+
+        self.assertEqual(originalCount, self._priorityBST.count, 'Removing None should be a no-op')
+
+    def testRemoveMissingNode(self):
+        originalCount: int = self._priorityBST.count
+        missingNode: Node = self._priorityBST.find(x=999, y=999)
+
+        self._priorityBST.remove(node=missingNode)
+
+        self.assertEqual(originalCount, self._priorityBST.count, 'Removing a missing node should be a no-op')
+
     def testBuildTree(self):
 
         self._inOrderTraversal(self._priorityBST.rootBSTNode, nodeType='Root')
 
-    def _inOrderTraversal(self, bstNode: PriorityBSTNode, nodeType: str):
+    def _inOrderTraversal(self, bstNode: Optional[PriorityBSTNode], nodeType: str):
 
         if bstNode is not None:
             self._inOrderTraversal(bstNode=bstNode.left, nodeType='Left')

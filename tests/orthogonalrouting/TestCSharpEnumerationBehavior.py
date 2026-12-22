@@ -1,6 +1,7 @@
 
 from typing import List
 from typing import NewType
+from typing import Optional
 
 from unittest import TestSuite
 from unittest import main as unitTestMain
@@ -79,7 +80,7 @@ class TestCSharpEnumerationBehavior(UnitTestBase):
 
         unique: StringList = self._difference(first=firstList, second=secondList)
 
-        first: str = self._firstOrNone(strList=unique)
+        first: Optional[str] = self._firstOrNone(strList=unique)
 
         self.assertEqual('Stranger', first, 'Incorrect first one')
 
@@ -128,7 +129,7 @@ class TestCSharpEnumerationBehavior(UnitTestBase):
 
         return differenceList
 
-    def _firstOrNone(self, strList: StringList):
+    def _firstOrNone(self, strList: StringList) -> Optional[str]:
         if len(strList) == 0:
             return None
         else:

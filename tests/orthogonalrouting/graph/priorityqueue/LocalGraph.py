@@ -41,7 +41,7 @@ class LocalGraph:
                 if neighbor.idx in visited_nodes:
                     continue
                 if dists[node_idx] + neighbor.weight < dists[neighbor.idx]:
-                    node_q.update_elem(neighbor.idx, (dists[node_idx] + neighbor.weight, neighbor.idx))
+                    node_q.updateElement(neighbor.idx, (dists[node_idx] + neighbor.weight, neighbor.idx))
                     dists[neighbor.idx] = dists[node_idx] + neighbor.weight
         return dists
 

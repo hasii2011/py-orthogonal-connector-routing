@@ -1,7 +1,9 @@
 
+from typing import Any
+from typing import Optional
+
 from abc import ABC
 from abc import abstractmethod
-from typing import Any
 
 from orthogonalrouting.graph.Nodes import Nodes
 from orthogonalrouting.graph.interfaces.IEdge import IEdge
@@ -31,7 +33,7 @@ class IGraph(ABC):
         pass
 
     @abstractmethod
-    def removeEdge(self, firstNode: INode, secondNode: INode, edge: IEdge = None):
+    def removeEdge(self, firstNode: INode, secondNode: INode, edge: Optional[IEdge] = None):
         """
         This is my version of method overloading for this method.   I have to some
         work to do in the implementation

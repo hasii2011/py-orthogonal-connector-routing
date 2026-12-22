@@ -47,7 +47,6 @@ class DemoOrthogonalRouting(App):
 
         self._diagramFrame: DemoDiagramFrame = DemoDiagramFrame(parent=sizedPanel)
 
-        # noinspection PyUnresolvedReferences
         self._diagramFrame.SetSizerProps(expand=True, proportion=1)
 
         self._defaultDemoId: int = wxNewIdRef()
@@ -78,8 +77,7 @@ class DemoOrthogonalRouting(App):
 
         self._topLevelFrame.Bind(EVT_MENU, self._onDefaultDemo, id=self._defaultDemoId)
 
-    # noinspection PyUnusedLocal
-    def _onDefaultDemo(self, event: CommandEvent):
+    def _onDefaultDemo(self, _event: CommandEvent):
 
         adapter: OrthogonalPathFinderAdapter = OrthogonalPathFinderAdapter(self._diagramGenerator)
         adapter.runDefaultDemo()

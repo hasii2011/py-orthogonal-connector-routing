@@ -1,6 +1,7 @@
 
-from typing import cast
 from typing import Any
+from typing import cast
+from typing import Optional
 
 from logging import Logger
 from logging import getLogger
@@ -15,17 +16,27 @@ from orthogonalrouting.graph.Nodes import Nodes
 
 from orthogonalrouting.graph.bst.IPriorityBST import IPriorityBST
 
-NO_PRIORITY_BST_NODE: 'PriorityBSTNode' = cast('PriorityBSTNode', None)
+type OptionalBSTNode = Optional['PriorityBSTNode']
+
+NO_PRIORITY_BST_NODE: OptionalBSTNode = None
 
 
 @dataclass
 class PriorityBSTNode:
+    """
+    Tree node for PriorityBST.
 
-    data:    Any              = None
-    border:  int              = 0
-    parent: 'PriorityBSTNode' = NO_PRIORITY_BST_NODE
-    left:   'PriorityBSTNode' = NO_PRIORITY_BST_NODE
-    right:  'PriorityBSTNode' = NO_PRIORITY_BST_NODE
+    parent, left, and right are Optional because:
+    - The root node has no parent (None).
+    - Leaf nodes have no left or right child (None).
+    - Nodes with only one child have the other set to None.
+    """
+
+    data:    Any             = None
+    border:  int             = 0
+    parent:  OptionalBSTNode = NO_PRIORITY_BST_NODE
+    left:    OptionalBSTNode = NO_PRIORITY_BST_NODE
+    right:   OptionalBSTNode = NO_PRIORITY_BST_NODE
 
 
 class PriorityBST(IPriorityBST):
@@ -35,16 +46,17 @@ class PriorityBST(IPriorityBST):
         super().__init__()
         self.logger: Logger = getLogger(__name__)
 
-        self._root:  PriorityBSTNode = NO_PRIORITY_BST_NODE
+        self._root:  OptionalBSTNode = NO_PRIORITY_BST_NODE
         self._count: int             = 0
         self._nodes: Nodes           = Nodes([])
 
     @property
-    def rootBSTNode(self) -> PriorityBSTNode:
+    def rootBSTNode(self) -> OptionalBSTNode:
         return self._root
 
     @property
     def root(self) -> INode:
+        assert self._root is not None
         return self._root.data
 
     @property
@@ -81,7 +93,7 @@ class PriorityBST(IPriorityBST):
         the exact same vertex object references (emulating C#'s `.ToList()`).
         """
 
-        if nodes is None or len(nodes) == 0:
+        if len(nodes) == 0:
             return
         self.clear()
         self.count = len(nodes)
@@ -92,28 +104,29 @@ class PriorityBST(IPriorityBST):
         orderedNodes.sort(key=self._nodeSortY)
         # var last = orderedNodes.Last();
         last: INode = orderedNodes[-1]
-        self._root = PriorityBSTNode(data=last)
+        rootNode: PriorityBSTNode = PriorityBSTNode(data=last)
+        self._root = rootNode
 
         # orderedNodes.Remove(last);
         orderedNodes = cast(Nodes, orderedNodes[:-1])
 
         if len(orderedNodes) == 0:
-            self._root.border = self._root.data.x
+            rootNode.border = rootNode.data.x
         else:
             orderedNodes.sort(key=self._nodeSortX)
             median: int = len(orderedNodes) // 2
-            self._root.border = orderedNodes[median].x
+            rootNode.border = orderedNodes[median].x
 
             # Where(x => x.X >= 0 && x.X <= _root.Border)
             # noinspection PyChainedComparisons
-            subNodes1: Nodes = cast(Nodes, [node for node in orderedNodes if node.x >= 0 and node.x <= self._root.border])
-            self._buildSubTree(nodes=subNodes1, parent=self._root, isLeft=True)
+            subNodes1: Nodes = cast(Nodes, [node for node in orderedNodes if node.x >= 0 and node.x <= rootNode.border])
+            self._buildSubTree(nodes=subNodes1, parent=rootNode, isLeft=True)
 
             # Where(x => x.X > _root.Border),
-            subNodes2: Nodes = cast(Nodes, [node for node in orderedNodes if node.x > self._root.border])
-            self._buildSubTree(nodes=subNodes2, parent=self._root, isLeft=False)
+            subNodes2: Nodes = cast(Nodes, [node for node in orderedNodes if node.x > rootNode.border])
+            self._buildSubTree(nodes=subNodes2, parent=rootNode, isLeft=False)
 
-    def find(self, x: int = -1, y: int = -1, key: Any = None, node: INode = None) -> Node:
+    def find(self, x: int = -1, y: int = -1, key: Any = None, node: Optional[INode] = None) -> Node:
         """
         My version of overloading from the original C# code
 
@@ -149,18 +162,24 @@ class PriorityBST(IPriorityBST):
         Using `deepcopy` would detach tree vertices from `self._nodes`
         and break edge/shortest-path lookups.
         """
-        if node is None:
-            return
         self._nodes.append(node)
         #  this.BuildTree(this.Nodes.ToList());
         toList: Nodes = Nodes(list(self._nodes))
         self.buildTree(nodes=toList)
 
-    def remove(self, node: INode):
+    def remove(self, node: Optional[INode]):
+        """
+        Remove node from the tree if present.
+
+        Accepts Optional[INode] so callers passing a None result from find()
+        are handled as a safe no-op, matching the original C# guard.
+        """
         if node is None:
             return
         self._nodes.remove(node)
-        self.buildTree(nodes=self._nodes)
+        # Pass a shallow copy because buildTree() calls self.clear(), which empties self._nodes.
+        toList: Nodes = Nodes(list(self._nodes))
+        self.buildTree(nodes=toList)
 
     def clear(self):
         self._count = 0
@@ -181,6 +200,11 @@ class PriorityBST(IPriorityBST):
         """
         Recursively build a left or right subtree from nodes.
 
+        The direct C# port assigned parent.left / parent.right and duplicated
+        the border and recursion logic in separate if/else branches. Binding
+        the new node to a local non-Optional `child` eliminates the duplicate
+        branch and satisfies mypy/PyCharm without extra Optional checks.
+
         Uses a shallow copy (`Nodes(list(nodes))`) instead of `deepcopy` so
         the subtree stores the same vertex instances as `self._nodes`
         (emulating C#'s `.ToList()`).
@@ -191,42 +215,29 @@ class PriorityBST(IPriorityBST):
         nodes.sort(key=self._nodeSortY)
         orderedNodes: Nodes = Nodes(list(nodes))
         last:         INode = orderedNodes[-1]
+        child: PriorityBSTNode = PriorityBSTNode(data=last, parent=parent)
         if isLeft is True:
-            parent.left = PriorityBSTNode(data=last, parent=parent)
+            parent.left = child
         else:
-            parent.right = PriorityBSTNode(data=last, parent=parent)
+            parent.right = child
 
         # orderedNodes.Remove(last);
         orderedNodes = cast(Nodes, orderedNodes[:-1])
 
         if len(orderedNodes) == 0:
-            if isLeft is True:
-                parent.left.border = parent.left.data.x
-            else:
-                parent.right.border = parent.right.data.x
+            child.border = child.data.x
         else:
             # orderedNodes = orderedNodes.OrderBy(node => node.X).ToList();
             orderedNodes.sort(key=self._nodeSortX)
             median: int = len(orderedNodes) // 2
-            if isLeft is True:
-                parent.left.border = orderedNodes[median].x
-                # Where(x= > x.X >= 0 & & x.X <= parent.Left.Border),
-                # noinspection PyChainedComparisons
-                subNodes1: Nodes = cast(Nodes, [node for node in orderedNodes if node.x >= 0 and node.x <= parent.left.border])
-                self._buildSubTree(nodes=subNodes1, parent=parent.left, isLeft=True)
-
-                # Where(x= > x.X > parent.Left.Border), parent.Left
-                subNodes2: Nodes = cast(Nodes, [node for node in orderedNodes if node.x > parent.left.border])
-                self._buildSubTree(nodes=subNodes2, parent=parent.left, isLeft=False)
-            else:
-                parent.right.border = orderedNodes[median].x
-                # Where(x => x.X >= 0 && x.X <= parent.Right.Border)
-                # noinspection PyChainedComparisons
-                subNodes3: Nodes = cast(Nodes, [node for node in orderedNodes if node.x >= 0 and node.x <= parent.right.border])
-                self._buildSubTree(nodes=subNodes3, parent=parent.right, isLeft=True)
-                # Where(x => x.X > parent.Right.Border)
-                subNodes4: Nodes = cast(Nodes, [node for node in orderedNodes if node.x > parent.right.border])
-                self._buildSubTree(nodes=subNodes4, parent=parent.right, isLeft=False)
+            child.border = orderedNodes[median].x
+            # Where(x => x.X >= 0 && x.X <= child.Border)
+            # noinspection PyChainedComparisons
+            subNodesLeft: Nodes = cast(Nodes, [node for node in orderedNodes if node.x >= 0 and node.x <= child.border])
+            self._buildSubTree(nodes=subNodesLeft, parent=child, isLeft=True)
+            # Where(x => x.X > child.Border)
+            subNodesRight: Nodes = cast(Nodes, [node for node in orderedNodes if node.x > child.border])
+            self._buildSubTree(nodes=subNodesRight, parent=child, isLeft=False)
 
     def _nodeSortY(self, e: INode):
         return e.y
@@ -236,7 +247,7 @@ class PriorityBST(IPriorityBST):
 
     def _findByCoordinates(self, x: int, y: int) -> Node:
 
-        current: PriorityBSTNode = self._root
+        current: OptionalBSTNode = self._root
         while True:
             if current is None:
                 return NO_NODE
@@ -267,7 +278,7 @@ class PriorityBST(IPriorityBST):
             return NO_NODE
 
     # noinspection PyChainedComparisons
-    def _intervalFind(self, x1: int, y1: int, x2: int, y2: int, bstNode: PriorityBSTNode) -> Nodes:
+    def _intervalFind(self, x1: int, y1: int, x2: int, y2: int, bstNode: OptionalBSTNode) -> Nodes:
 
         nodes: Nodes = Nodes([])
 
