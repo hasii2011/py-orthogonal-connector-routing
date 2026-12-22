@@ -1,6 +1,7 @@
 
-from typing import Tuple
 from typing import cast
+from typing import Tuple
+from typing import Optional
 
 from unittest import TestSuite
 from unittest import main as unitTestMain
@@ -54,13 +55,14 @@ class TestSimplePriorityQueue(BaseTestPriorityQueue):
         priorityQueue: IPriorityQueue = self._priorityQueue
         priorityQueue = self._enqueueTestData(priorityQueue=priorityQueue)
 
-        testData: TestData = priorityQueue.peek()
+        testData: Optional[TestData] = priorityQueue.peek()
+        assert testData is not None
 
         self.assertEqual('Data1', testData.name, 'Incorrect peek')
 
     def testDequeueEmpty(self):
 
-        noData: TestData = self._priorityQueue.dequeue()
+        noData: Optional[TestData] = self._priorityQueue.dequeue()
 
         self.assertEqual(None, noData, 'Should get no data object')
 
@@ -69,7 +71,7 @@ class TestSimplePriorityQueue(BaseTestPriorityQueue):
         ozzeeData: TestData = TestData(name='Ozzee')
         self._priorityQueue.enqueue(data=ozzeeData, priority=22)
 
-        lastData: TestData = self._priorityQueue.dequeue()
+        lastData: Optional[TestData] = self._priorityQueue.dequeue()
 
         self.assertEqual(ozzeeData, lastData, 'Should get the last one back')
 
@@ -78,7 +80,7 @@ class TestSimplePriorityQueue(BaseTestPriorityQueue):
         priorityQueue = self._enqueueTestData(priorityQueue=priorityQueue)
 
         while priorityQueue.isEmpty is False:
-            testData: TestData = priorityQueue.dequeue()
+            testData: Optional[TestData] = priorityQueue.dequeue()
             self.logger.info(f'{testData}')
 
     def testDoesNotContain(self):
@@ -91,7 +93,7 @@ class TestSimplePriorityQueue(BaseTestPriorityQueue):
         self._priorityQueue.enqueue(priority=300, data=fskData)
         self._priorityQueue.enqueue(priority=100, data=hasiiData)
 
-        removedItem: TestData = self._priorityQueue.dequeue()
+        removedItem: Optional[TestData] = self._priorityQueue.dequeue()
         self.assertIsNotNone(removedItem, 'We must have removed something')
 
         ans: bool = self._priorityQueue.contains(hasiiData)
@@ -109,7 +111,7 @@ class TestSimplePriorityQueue(BaseTestPriorityQueue):
 
         self._priorityQueue.updatePriority(node=hasiiData, newPriority=200)
 
-        newLowest: TestData = self._priorityQueue.peek()
+        newLowest: Optional[TestData] = self._priorityQueue.peek()
 
         self.assertEqual(ozzeeData, newLowest, 'Priority update did not work!!!')
 
@@ -119,14 +121,14 @@ class TestSimplePriorityQueue(BaseTestPriorityQueue):
 
         self.logger.info(f'Enqueued: {priorityQueue.count} test objects')
 
-        currentLowest: TestData = self._priorityQueue.peek()
+        currentLowest: Optional[TestData] = self._priorityQueue.peek()
 
         self.logger.info(f'Current lowest: {currentLowest}')
         self.logger.info(f'Data to update to lowest: {testData}')
 
         self._priorityQueue.updatePriority(node=testData, newPriority=1)
 
-        newHighest: TestData = self._priorityQueue.peek()
+        newHighest: Optional[TestData] = self._priorityQueue.peek()
 
         self.logger.info(f'New lowest: {newHighest}')
 

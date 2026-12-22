@@ -1,5 +1,6 @@
 
 from typing import List
+from typing import Optional
 
 from abc import ABC
 from abc import abstractmethod
@@ -43,7 +44,7 @@ class IOrthogonalPathFinder(ABC):
         pass
 
     @abstractmethod
-    def findIntersection(self, lineA: Connection, lineB: Connection) -> Point:
+    def findIntersection(self, lineA: Connection, lineB: Connection) -> Optional[Point]:
         pass
 
     @abstractmethod

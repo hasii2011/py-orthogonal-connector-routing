@@ -2,8 +2,9 @@
 from typing import cast
 from typing import Dict
 from typing import List
-from typing import NewType
 from typing import Tuple
+from typing import NewType
+from typing import Optional
 
 from logging import Logger
 from logging import getLogger
@@ -67,10 +68,11 @@ class DijkstraAlgorithm(ISearchAlgorithm):
         #
         #
         while self._minPriorityQueue.count > 0:
-            newSmallest: GraphVertex = self._minPriorityQueue.dequeue()
+            newSmallest: Optional[GraphVertex] = self._minPriorityQueue.dequeue()
+            assert newSmallest is not None
             self._visited.append(newSmallest)
             for e in newSmallest.edges:
-                edge: GraphEdge = cast(GraphEdge, e)
+                edge: GraphEdge = e
                 # var possiblyUnvisitedNode = edge.Source == newSmallest ? edge.Destination : edge.Source;
                 # possiblyUnvisitedNode: Node = edge.destination if edge.source == newSmallest else edge.source
                 if edge.source == newSmallest:

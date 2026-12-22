@@ -1,5 +1,6 @@
 
 from typing import cast
+from typing import Optional
 
 from unittest import TestSuite
 from unittest import main as unitTestMain
@@ -34,7 +35,7 @@ class TestPriorityQueue(BaseTestPriorityQueue):
 
     def testDequeueEmpty(self):
 
-        noData: TestData = self._priorityQueue.dequeue()
+        noData: Optional[TestData] = self._priorityQueue.dequeue()
 
         self.assertEqual(None, noData, 'Should get no data object')
 
@@ -43,7 +44,7 @@ class TestPriorityQueue(BaseTestPriorityQueue):
         ozzeeData: TestData = TestData(name='Ozzee')
         self._priorityQueue.enqueue(data=ozzeeData, priority=22)
 
-        lastData: TestData = self._priorityQueue.dequeue()
+        lastData: Optional[TestData] = self._priorityQueue.dequeue()
 
         self.assertEqual(ozzeeData, lastData, 'Should get the last one back')
 
@@ -52,24 +53,25 @@ class TestPriorityQueue(BaseTestPriorityQueue):
         priorityQueue = self._enqueueTestData(priorityQueue=priorityQueue)
 
         cast(PriorityQueue, self._priorityQueue)._debugPrintHeap('Before dequeue')
-        testData: TestData = priorityQueue.dequeue()
+        testData: Optional[TestData] = priorityQueue.dequeue()
         cast(PriorityQueue, self._priorityQueue)._debugPrintHeap('After dequeue')
         self.assertIsNotNone(testData, 'Should have been there for me to take out')
 
-    # def testDequeueAll(self):
-    #     priorityQueue: IPriorityQueue = self._priorityQueue
-    #     priorityQueue = self._enqueueTestData(priorityQueue=priorityQueue)
-    #
-    #     while priorityQueue.isEmpty is False:
-    #         testData: TestData = priorityQueue.dequeue()
-    #         self.logger.info(f'{testData}')
+    def testDequeueAll(self):
+        priorityQueue: IPriorityQueue = self._priorityQueue
+        priorityQueue = self._enqueueTestData(priorityQueue=priorityQueue)
+
+        while priorityQueue.isEmpty is False:
+            testData: Optional[TestData] = priorityQueue.dequeue()
+            self.logger.info(f'{testData}')
 
     def testPeek(self):
 
         priorityQueue: IPriorityQueue = self._priorityQueue
         priorityQueue = self._enqueueTestData(priorityQueue=priorityQueue)
 
-        testData: TestData = priorityQueue.peek()
+        testData: Optional[TestData] = priorityQueue.peek()
+        assert testData is not None
 
         self.assertEqual('Data10', testData.name, 'Incorrect peek')
 

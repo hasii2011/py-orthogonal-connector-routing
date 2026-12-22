@@ -5,6 +5,7 @@ from typing import Callable
 from typing import Dict
 from typing import List
 from typing import NewType
+from typing import Optional
 
 from logging import Logger
 from logging import getLogger
@@ -15,7 +16,7 @@ from dataclasses import dataclass
 from orthogonalrouting.Common import NOT_SET_INT
 from orthogonalrouting.Common import NOT_SET_SENTINEL
 
-from orthogonalrouting.graph.priorityqueue.IPriorityQueue import D
+from orthogonalrouting.graph.priorityqueue.IPriorityQueue import T
 from orthogonalrouting.graph.priorityqueue.IPriorityQueue import IPriorityQueue
 from orthogonalrouting.graph.priorityqueue.InvalidOperationException import InvalidOperationException
 
@@ -40,8 +41,11 @@ NO_HEAP_NODE: HeapNode = cast(HeapNode, None)
 IDX_MAXIMUM_HEAP_ENTRY: int = 1
 
 
-class PriorityQueue(IPriorityQueue):
+class PriorityQueue(IPriorityQueue[T]):
     """
+    IPriorityQueue[T] forwards the generic item type T from IPriorityQueue,
+    allowing dequeue and peek to return Optional[T] cleanly without
+    type-var ignores or casts.
     """
 
     def __init__(self, cmp: CmpMethod):
@@ -89,12 +93,12 @@ class PriorityQueue(IPriorityQueue):
 
         self._debugPrintHeap('after enqueue')
 
-    def dequeue(self) -> D:
+    def dequeue(self) -> Optional[T]:
 
         if self.isEmpty is True:
             return None
         elif self._count == 1:
-            tmp: D = self._heap[IDX_MAXIMUM_HEAP_ENTRY].data
+            tmp: T = self._heap[IDX_MAXIMUM_HEAP_ENTRY].data
             self._heap[IDX_MAXIMUM_HEAP_ENTRY] = NO_HEAP_NODE
             self._count = 0
 
@@ -120,13 +124,13 @@ class PriorityQueue(IPriorityQueue):
 
         return maxPriorityHeapNode.data
 
-    def updatePriority(self, node: D, newPriority: Any):
+    def updatePriority(self, node: T, newPriority: Any):
         pass
 
     def contains(self, data: Any) -> bool:
         return data in self._cache.keys()
 
-    def peek(self) -> Any:
+    def peek(self) -> Optional[T]:
         if self.isEmpty is True:
             return None         # TODO should return default data type
         else:
@@ -160,105 +164,71 @@ class PriorityQueue(IPriorityQueue):
         self._heap[heapNode.positionInQueue] = heapNode
 
     def _heapifyDown(self, heapNode: HeapNode):
+        """
+        Restore heap order by sinking heapNode down until both children
+        have lower priority or it reaches a leaf position.
 
-        lastIndex:    int = heapNode.positionInQueue
-        leftChildIdx: int = 2 * lastIndex
+        Args:
+            heapNode: The node being moved down the heap.
+        """
+        currentIdx: int = heapNode.positionInQueue
 
-        # If leaf do nada'
-        if self._isLeaf(leftChildIdx):
-            return
-
-        rightChildIdx: int      = leftChildIdx + 1
-        leftChild:     HeapNode = self._heap[leftChildIdx]
-        rightChild:    HeapNode = self._heap[rightChildIdx]
-
-        # Check if the left-child has higher priority than the current node
-        if self._isHigherPriority(higher=leftChild, lower=heapNode) is True:
-            # If the right child is leaf, swap and finish
-            if self._isLeaf(index=rightChildIdx) is True:
-
-                heapNode.positionInQueue  = leftChildIdx
-                leftChild.positionInQueue = lastIndex
-
-                self._heap[lastIndex] = leftChild
-                self._heap[leftChildIdx] = heapNode
-                return
-
-            # Check if the left-child has higher priority than the right-child
-            if self._isHigherPriority(higher=leftChild, lower=rightChild) is True:
-                lastIndex = self._moveNode(node=leftChild, childIndex=leftChildIdx, lastIndex=lastIndex)
-            else:
-                lastIndex = self._moveNode(node=rightChild, childIndex=rightChildIdx, lastIndex=lastIndex)
-        elif self._isLeaf(index=rightChildIdx) is True:
-            # Return if right child does not exist or is leaf
-            return
-        else:
-            # The Left child is fine, and the node is not a leaf, swap the right child
-            if self._isHigherPriority(higher=rightChild, lower=heapNode) is True:
-                lastIndex = self._moveNode(node=rightChild, childIndex=rightChildIdx, lastIndex=lastIndex)
-            else:
-                # Everything is sorted
-                return
-        #
         while True:
-            leftChildIdx = 2 * lastIndex
-            # Finish if node is leaf
+            leftChildIdx: int = 2 * currentIdx
             if self._isLeaf(leftChildIdx) is True:
-                heapNode.positionInQueue = lastIndex
-                self._heap[lastIndex]    = heapNode
                 break
 
-            # Check if the left-child is higher-priority than the current node
-            rightChildIdx = leftChildIdx + 1
-            leftChild     = self._heap[leftChildIdx]
-            rightChild    = self._heap[rightChildIdx]
+            childIdx: int      = self._selectHigherPriorityChildIndex(leftChildIdx=leftChildIdx)
+            child:    HeapNode = self._heap[childIdx]
 
-            if self._isHigherPriority(higher=leftChild, lower=heapNode) is True:
-                # Check if there is a right child. If not, swap and finish.
-                if self._isLeaf(index=rightChildIdx):
-                    heapNode.positionInQueue  = leftChildIdx
-                    leftChild.positionInQueue = lastIndex
-
-                    self._heap[lastIndex]    = leftChild
-                    self._heap[leftChildIdx] = heapNode
-                    break
-                # Check if the left-child is higher-priority than the right-child
-                if self._isHigherPriority(higher=leftChild, lower=rightChild) is True:
-                    # left is highest, move it up and continue
-                    leftChild.positionInQueue = lastIndex
-                    self._heap[lastIndex]     = leftChild
-                    lastIndex                 = leftChildIdx
-                else:
-                    # right is even higher, move it up and continue
-                    rightChild.positionInQueue = lastIndex
-                    self._heap[lastIndex]      = rightChild
-                    lastIndex                  = rightChildIdx
-            # Not swapping left`-child, does right-child exist?
-            elif self._isLeaf(index=rightChildIdx) is True:
-                heapNode.positionInQueue = lastIndex
-                self._heap[lastIndex]    = rightChild
-                lastIndex                = rightChildIdx
+            if self._isHigherPriority(higher=child, lower=heapNode) is True:
+                currentIdx = self._moveNode(node=child, childIndex=childIdx, lastIndex=currentIdx)
             else:
-                # Check if right-child is a higher priority than the current node
-                if self._isHigherPriority(higher=rightChild, lower=heapNode) is True:
-                    rightChild.positionInQueue = lastIndex
-                    self._heap[lastIndex]      = rightChild
-                    lastIndex                  = rightChildIdx
-                else:
-                    # Neither child is a higher priority than the current node, so finish and stop
-                    heapNode.positionInQueue = lastIndex
-                    self._heap[lastIndex]     = heapNode
-                    break
+                break
+
+        self._placeNode(node=heapNode, index=currentIdx)
+
+    def _selectHigherPriorityChildIndex(self, leftChildIdx: int) -> int:
+        """
+        Return the index of the higher-priority child at leftChildIdx or
+        its right sibling if one exists.
+
+        Args:
+            leftChildIdx: Index of the left child in the heap array.
+
+        Returns: Index of the preferred child node.
+        """
+        rightChildIdx: int = leftChildIdx + 1
+        if self._isLeaf(index=rightChildIdx) is True:
+            return leftChildIdx
+
+        leftChild:  HeapNode = self._heap[leftChildIdx]
+        rightChild: HeapNode = self._heap[rightChildIdx]
+        if self._isHigherPriority(higher=rightChild, lower=leftChild) is True:
+            return rightChildIdx
+        else:
+            return leftChildIdx
+
+    def _placeNode(self, node: HeapNode, index: int):
+        """
+        Store node at index in the heap and keep its tracked position in sync.
+
+        Args:
+            node:  The node to place.
+            index: Destination index in the heap array.
+        """
+        node.positionInQueue = index
+        self._heap[index]    = node
 
     def _isHigherPriority(self, higher: HeapNode, lower: HeapNode) -> bool:
 
         # Methods a negative number for less-than, zero for equality, or a positive number for greater-than.
         result: int = self._comparer(higher.priority, lower.priority)
 
-        return result < 0 | (result == 0 & higher.id < lower.id)
+        return result < 0 or (result == 0 and higher.id < lower.id)
 
     def _initializeHeap(self, capacity: int = DEFAULT_CAPACITY):
-        self._heap = [NO_HEAP_NODE] * capacity
+        self._heap = Heap([NO_HEAP_NODE] * capacity)
 
     def _resizeHeap(self):
 

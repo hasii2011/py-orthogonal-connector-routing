@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name='orthogonalrouting'
 dynamic = ["version"]
-description = 'Python Implementation of aN Orthogonal Routing Algorithm'
+description = 'Python Implementation of an Orthogonal Routing Algorithm'
 readme = "README.md"
 license = 'AGPL-1.0-or-later'
 authors = [{name = 'Humberto A. Sanchez II', email = 'Humbert.A.Sanchez.II@gmail.com'}]
@@ -14,6 +14,7 @@ keywords = ['layout', 'diagram', 'routing', 'python',]
 
 dependencies = [
     'codeallybasic>=1.41.0',
+    'nanoid>=2.0.0',
 ]
 
 [project.optional-dependencies]
@@ -23,7 +24,6 @@ test = [
     'mypy-plugins-ally>=1.0.0',
     'types-Deprecated==1.2.9.20240311',
     'html-testRunner~=1.2.1',
-    'codeallybasic==1.40.0',
 ]
 
 deploy = [
@@ -31,6 +31,7 @@ deploy = [
     'setuptools==83.0.0',
     'twine==7.0.0',
     'build==1.6.1',
+    'buildlackey==2.1.0',
 ]
 
 demo = [
@@ -43,9 +44,6 @@ Repository = 'https://github.com/hasii2011/py-orthogonal-connector-routing'
 
 [tool.setuptools.packages.find]
 where = ['src']
-
-[tool.setuptools.package-data]
-pyfdl = ['py.typed']
 
 [tool.setuptools.dynamic]
 version = {attr = 'orthogonalrouting.__version__'}

@@ -2,6 +2,7 @@
 from typing import Any
 from typing import Dict
 from typing import NewType
+from typing import Optional
 
 from logging import Logger
 from logging import getLogger
@@ -16,14 +17,14 @@ from nanoid import generate
 from orthogonalrouting.Common import NOT_SET_INT
 from orthogonalrouting.Common import NOT_SET_SENTINEL
 
-from orthogonalrouting.graph.priorityqueue.IPriorityQueue import D
+from orthogonalrouting.graph.priorityqueue.IPriorityQueue import T
 from orthogonalrouting.graph.priorityqueue.IPriorityQueue import IPriorityQueue
 from orthogonalrouting.graph.priorityqueue.InvalidOperationException import InvalidOperationException
 
 
 @dataclass(kw_only=True, slots=True, order=True)
 class HeapNode:
-    id:              int
+    id:              str
     data:            Any = NOT_SET_SENTINEL
     priority:        int = NOT_SET_INT
 
@@ -33,9 +34,13 @@ HeapNodeCache = NewType('HeapNodeCache', Dict[Any, HeapNode])
 QueueTuple = NewType('QueueTuple', tuple[int, Any])
 
 
-class SimplePriorityQueue(IPriorityQueue):
+class SimplePriorityQueue(IPriorityQueue[T]):
     """
     Wrap Python's priority queue;  It is a minheap
+
+    IPriorityQueue[T] forwards the generic item type T from IPriorityQueue,
+    allowing dequeue and peek to return Optional[T] cleanly without
+    type-var ignores or casts.
     """
 
     def __init__(self, maxHeap: bool = False):
@@ -62,14 +67,14 @@ class SimplePriorityQueue(IPriorityQueue):
     def count(self) -> int:
         return self._priorityQueue.qsize()
 
-    def enqueue(self, data: D, priority: int):
+    def enqueue(self, data: T, priority: int):
         if data is None:
             return
 
         if data in self._cache.keys():
             raise InvalidOperationException(f'Data is already enqueue`d {data}')
 
-        nodeId: int = generate(size=8)
+        nodeId: str = generate(size=8)
         heapNode: HeapNode = HeapNode(id=nodeId, data=data, priority=priority)
         # self._nodeIdCounter += 1
 
@@ -81,20 +86,20 @@ class SimplePriorityQueue(IPriorityQueue):
         queueTuple: QueueTuple = QueueTuple((priority, heapNode))
         self._priorityQueue.put_nowait(queueTuple)
 
-    def dequeue(self) -> D:     # type: ignore
+    def dequeue(self) -> Optional[T]:
 
         if self._priorityQueue.empty() is True:
-            return cast(D, None)
+            return None
 
         queueTuple: QueueTuple = self._priorityQueue.get_nowait()
         heapNode:   HeapNode   = queueTuple[1]
-        data: D = heapNode.data
+        data: T = heapNode.data
 
         del self._cache[data]
 
         return data
 
-    def updatePriority(self, node: D, newPriority: int):
+    def updatePriority(self, node: T, newPriority: int):
         """
         Update is essentially a very expensive operation.  Given that I am a facade on top
         of a Python built-in that does not support his operation, I am going to use a
@@ -122,10 +127,10 @@ class SimplePriorityQueue(IPriorityQueue):
 
             self._priorityQueue.put_nowait(queueTuple)
 
-    def contains(self, data: D) -> bool:
+    def contains(self, data: T) -> bool:
         return data in self._cache.keys()
 
-    def peek(self) -> D:    # type: ignore
+    def peek(self) -> Optional[T]:
         """
         This is only safe in single-threaded programs.  Also, I have only validated this
         on Python 3.11.7

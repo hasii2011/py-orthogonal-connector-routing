@@ -1,8 +1,10 @@
+
+from typing import cast
 from typing import Dict
 from typing import List
-from typing import NewType
 from typing import Tuple
-from typing import cast
+from typing import NewType
+from typing import Optional
 
 from logging import Logger
 from logging import getLogger
@@ -27,7 +29,6 @@ from orthogonalrouting.graph.Node import Node
 from orthogonalrouting.graph.Nodes import Nodes
 from orthogonalrouting.graph.interfaces.IEdge import Edges
 
-from orthogonalrouting.graph.interfaces.INode import INode
 from orthogonalrouting.models.AlgorithmResults import AlgorithmResults
 
 from orthogonalrouting.models.Connection import Connection
@@ -94,11 +95,11 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
         self._graph.clear()
 
         for p in intersections:
-            intersection: Point = cast(Point, p)
+            intersection: Point = p
             edges: Connections = connectionsFactory()
             #  Find edges
             for c in self._connections:
-                connection: Connection = cast(Connection, c)
+                connection: Connection = c
                 if self._isInsideLine(line=connection, x=intersection.x, y=intersection.y) is True:
                     edges.append(connection)
                 # Every intersection has only two edges
@@ -108,19 +109,19 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
             # Find possible neighbors
             possibleNeighbors: Points = pointsFactory()
             for c in edges:
-                edge: Connection = cast(Connection, c)
+                edge: Connection = c
                 for pp in intersections:
-                    point: Point = cast(Point, pp)
+                    point: Point = pp
                     if self._isInsideLine(line=edge, x=point.x, y=point.y) and intersection != point:
                         possibleNeighbors.append(point)
 
             #  Find nearest neighbors
-            left:   Point = cast(Point, None)
-            right:  Point = cast(Point, None)
-            top:    Point = cast(Point, None)
-            bottom: Point = cast(Point, None)
+            left:   Optional[Point] = None
+            right:  Optional[Point] = None
+            top:    Optional[Point] = None
+            bottom: Optional[Point] = None
             for n in possibleNeighbors:
-                neighbor: Point = cast(Point, n)
+                neighbor: Point = n
                 if neighbor.x < intersection.x and neighbor.y == intersection.y and (left is None or left.x < neighbor.x):
                     left = neighbor
                 elif neighbor.x > intersection.x and neighbor.y == intersection.y and (right is None or right.x > neighbor.x):
@@ -132,12 +133,9 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
             # Add vertices and edges to the graph
             self._addNode(intersection)
-            vertices: Points = Points([left, right, top, bottom])
-            for v in vertices:
-                vertex: Point = cast(Point, v)
-                if vertex is None:
-                    pass
-                else:
+            vertices: List[Optional[Point]] = [left, right, top, bottom]
+            for vertex in vertices:
+                if vertex is not None:
                     self._addNode(vertex)
                     self._addEdge(intersection, vertex)
 
@@ -150,7 +148,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
         yAxisItems: YAxisItems = YAxisItems({})
         # Create Horizontal & Vertical dictionaries
         for i in items:
-            item: IInput = cast(IInput, i)
+            item: IInput = i
             yRange: YBottomValue = YBottomValue(y=item.y - self._margin, bottom=item.bottom + self._margin)
             xRange: XRightValue  = XRightValue(x=item.x - self._margin,  right=item.right + self._margin)
 
@@ -164,7 +162,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
         # Create lead lines
         for i in items:
-            item = cast(IInput, i)
+            item = i
             # Vertical Lines
 
             leftCollisions:           LeftCollisions           = LeftCollisions([])
@@ -173,7 +171,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
             median = self._calculateMedian(a=item.x, b=item.right)
 
             for r in yAxisItems.keys():
-                rangeValue: XRightValue = cast(XRightValue, r)
+                rangeValue: XRightValue = r
                 if (item.x - self._margin) == rangeValue.x and (item.right + self._margin) == rangeValue.right:
                     continue
 
@@ -202,7 +200,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
             detectedCollisions:     DetectedCollisions = self._fromLeftCollisionsToDetectedCollisions(leftCollisions=leftCollisions)
             detectedLeftCollisions: Connections        = self._collisionDetection.detectCollision(detectedCollisions, cData)
 
-            self._connections = cast(Connections, self._connections + detectedLeftCollisions)
+            self._connections = Connections(self._connections + detectedLeftCollisions)
             # end of Vertical lines
 
             # Horizontal lines
@@ -212,7 +210,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
             median = self._calculateMedian(item.y, item.bottom)
             for rKey in xAxisItems.keys():
-                yBottomValue: YBottomValue = cast(YBottomValue, rKey)
+                yBottomValue: YBottomValue = rKey
 
                 if (item.y - self._margin) == yBottomValue.y and (item.bottom + self._margin) == yBottomValue.bottom:
                     continue
@@ -238,13 +236,13 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
             detectedCollisions                 = self._fromTopCollisionsToDetectedCollisions(topCollisions)
             detectedTopCollisions: Connections = self._collisionDetection.detectCollision(detectedCollisions, dData)
-            self._connections = cast(Connections, self._connections + detectedTopCollisions)
+            self._connections = Connections(self._connections + detectedTopCollisions)
 
             dData.startY = dData.endY = item.bottom + self._margin
 
             detectedCollisions                 = self._fromTopCollisionsToDetectedCollisions(bottomCollisions)
             detectedBottomCollisions: Connections = self._collisionDetection.detectCollision(detectedCollisions, dData)
-            self._connections = cast(Connections, self._connections + detectedBottomCollisions)
+            self._connections = Connections(self._connections + detectedBottomCollisions)
 
             eData: CollisionData = CollisionData()      # C# code reused data name, ugh
 
@@ -261,7 +259,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
             detectedCollisions                        = self._fromTopCollisionsToDetectedCollisions(horizontalMiddleCollisions)
             detectedHorizontalCollisions: Connections = self._collisionDetection.connectorPointsCollisionDetection(detectedCollisions, eData)
-            self._connections = cast(Connections, self._connections + detectedHorizontalCollisions)
+            self._connections = Connections(self._connections + detectedHorizontalCollisions)
 
         return self._connections
 
@@ -271,13 +269,13 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
         intersections: Points      = pointsFactory()
 
         for c in connections:
-            conn: Connection = cast(Connection, c)
+            conn: Connection = c
             for c2 in connections:
-                conn2: Connection = cast(Connection, c2)
+                conn2: Connection = c2
                 if conn == conn2:
                     continue
                 else:
-                    intersection: Point = self.findIntersection(lineA=conn, lineB=conn2)
+                    intersection: Optional[Point] = self.findIntersection(lineA=conn, lineB=conn2)
                     if intersection is not None:
                         intersections.append(intersection)
         # this.ConstructGraph(intersections.OrderBy(x => x.X).ThenBy(y => y.Y));
@@ -291,7 +289,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
             shortestPath=shortestPath
         )
 
-    def findIntersection(self, lineA: Connection, lineB: Connection) -> Point:
+    def findIntersection(self, lineA: Connection, lineB: Connection) -> Optional[Point]:
 
         A1: int = lineA.end.y - lineA.start.y
         B1: int = lineA.start.x - lineA.end.x
@@ -303,7 +301,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
         determinant: int = A1 * B2 - A2 * B1
         if determinant == 0:
-            return cast(Point, None)
+            return None
 
         x: int = (B2 * C1 - B1 * C2) // determinant
         y: int = (A1 * C2 - A2 * C1) // determinant
@@ -314,7 +312,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
             return Point(x, y)
 
-        return cast(Point, None)
+        return None
 
     def shortestPath(self, startNode: Node, finishNode: Node, searchAlgorithm: SearchAlgorithm) -> ShortestGraphPath:
         """
@@ -325,9 +323,8 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
         return ShortestGraphPath(pathNodes=nodeEdges[0], pathEdges=nodeEdges[1])
 
-    # noinspection PyUnusedLocal
-    def getShortestGraphPathInternal(self, startNode: INode, finishNode: INode, searchAlgorithm: SearchAlgorithm) -> ShortestGraphPath:
-        return ShortestGraphPath()  # TODO  When we support the Astra algorithm
+    # def getShortestGraphPathInternal(self, startNode: INode, finishNode: INode, searchAlgorithm: SearchAlgorithm) -> ShortestGraphPath:
+    #     return ShortestGraphPath()  # TODO  When we support the Astra algorithm
 
     def calculatePathForConnector(self, targetConnector: Connector, searchAlgorithm: SearchAlgorithm) -> ShortestGraphPath:
         """
@@ -371,7 +368,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
         closestPoint:           Point = Point()
         closestDistanceSquared: float = FLOAT_MAX
         for p in coordinates:
-            point: Point = cast(Point, p)
+            point: Point = p
             distanceSquared: float = pow(point.x - relativeCoordinates.x, 2) + pow(point.y - relativeCoordinates.y, 2)
             if distanceSquared < closestDistanceSquared:
                 closestDistanceSquared = distanceSquared
@@ -396,8 +393,10 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
     def _addEdge(self, sourcePoint: Point, destinationPoint: Point):
 
-        source:      Node = self._graph.find(x=sourcePoint.x,      y=sourcePoint.y)
-        destination: Node = self._graph.find(x=destinationPoint.x, y=destinationPoint.y)
+        source:      Optional[Node] = self._graph.find(x=sourcePoint.x,      y=sourcePoint.y)
+        destination: Optional[Node] = self._graph.find(x=destinationPoint.x, y=destinationPoint.y)
+        assert source is not None
+        assert destination is not None
 
         edge: Edge = Edge()
         edge.source      = source
@@ -433,7 +432,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
         detectedCollisions: DetectedCollisions = detectedCollisionsFactory()
 
         for left in leftCollisions:
-            leftCollision: LeftCollision = cast(LeftCollision, left)
+            leftCollision: LeftCollision = left
             detectedCollision: DetectedCollision = DetectedCollision(a=leftCollision.y, b=leftCollision.bottom)
             detectedCollisions.append(detectedCollision)
 
@@ -443,7 +442,7 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
         detectedCollisions: DetectedCollisions = detectedCollisionsFactory()
         for top in topCollisions:
-            topCollision: TopCollision = cast(TopCollision, top)
+            topCollision: TopCollision = top
             detectedCollision: DetectedCollision = DetectedCollision(a=topCollision.x, b=topCollision.right)
             detectedCollisions.append(detectedCollision)
 

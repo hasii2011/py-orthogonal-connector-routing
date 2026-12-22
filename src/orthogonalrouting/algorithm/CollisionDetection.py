@@ -1,7 +1,6 @@
 
 from typing import List
 from typing import NewType
-from typing import cast
 
 from logging import Logger
 from logging import getLogger
@@ -116,9 +115,6 @@ class CollisionDetection:
 
         Returns:  The created connection
         """
-        if connections is None:
-            connections = connectionsFactory()  # TODO:  I don't like this
-
         collisionConnection: Connection = Connection(start=Point(x=startX, y=startY), end=Point(x=endX, y=endY))
         connections.append(collisionConnection)
 
@@ -131,7 +127,7 @@ class CollisionDetection:
         maximum: int = data.maximum
 
         for c in detectedCollisions:
-            collision: DetectedCollision = cast(DetectedCollision, c)
+            collision: DetectedCollision = c
 
             if collision.b < data.startPoint and collision.b > minimum:
                 minimum = collision.b

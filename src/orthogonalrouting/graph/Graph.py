@@ -1,6 +1,7 @@
 
-from typing import Tuple
 from typing import cast
+from typing import Tuple
+from typing import Optional
 
 from logging import Logger
 from logging import getLogger
@@ -86,7 +87,7 @@ class Graph:
     def clear(self):
         self._tree.clear()
 
-    def find(self, x: int = NOT_SET_INT, y: int = NOT_SET_INT, key: str = None) -> Node:
+    def find(self, x: int = NOT_SET_INT, y: int = NOT_SET_INT, key: Optional[str] = None) -> Optional[Node]:
         """
         Poor man's method overload
 
@@ -99,23 +100,25 @@ class Graph:
         May return None if no data
         """
         if x == NOT_SET_INT:
-            return self.findByKey(key=key)  # type: ignore
+            if key is None:
+                return None
+            return self.findByKey(key=key)
         else:
             return self.findByCoordinates(x=x, y=y)
 
-    def findByKey(self, key: str):
+    def findByKey(self, key: str) -> Optional[Node]:
         result: INode = cast(GraphVertex, self._tree.find(key=key))
 
         if result == NO_INODE:
-            return result
+            return None
         else:
             graphVertex: GraphVertex = cast(GraphVertex, result)
             return graphVertex.data
 
-    def findByCoordinates(self, x: int, y: int):
+    def findByCoordinates(self, x: int, y: int) -> Optional[Node]:
         result: INode = cast(GraphVertex, self._tree.find(x=x, y=y))
         if result == NO_INODE:
-            return result
+            return None
         else:
             graphVertex: GraphVertex = cast(GraphVertex, result)
             return graphVertex.data
@@ -136,10 +139,10 @@ class Graph:
         else:
             nodes: GraphVertices = cast(GraphVertices, self._tree.nodes)
             for n in nodes:
-                graphVertex: GraphVertex = cast(GraphVertex, n)
+                graphVertex: GraphVertex = n
                 nodeEdges: GraphEdges = graphVertex.edges
                 for e in nodeEdges:
-                    graphEdge: GraphEdge = cast(GraphEdge, e)
+                    graphEdge: GraphEdge = e
                     if graphEdge.source.key == node.key or graphEdge.destination.key == node.key:
                         edgesToReturn.append(graphEdge.data)
 
@@ -162,7 +165,7 @@ class Graph:
         results: GraphVertices = cast(GraphVertices, self._tree.intervalFind(x1=x1, y1=y1, x2=x2, y2=y2))
 
         for item in results:
-            graphVertex: GraphVertex = cast(GraphVertex, item)
+            graphVertex: GraphVertex = item
             interval.append(graphVertex.data)
 
         return interval
@@ -196,7 +199,7 @@ class Graph:
         else:
             # var edge = first.Edges.Except(second.Edges).FirstOrDefault();
             difference:  GraphEdges = self._difference(first=first.edges, second=second.edges)
-            edgeToRemove: GraphEdge = self._firstOrNone(edges=difference)
+            edgeToRemove: Optional[GraphEdge] = self._firstOrNone(edges=difference)
 
             if edgeToRemove is not None:
                 first.edges.remove(edgeToRemove)
