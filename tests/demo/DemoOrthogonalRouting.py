@@ -9,6 +9,7 @@ from wx import EVT_MENU
 from wx import FRAME_FLOAT_ON_PARENT
 from wx import Menu
 from wx import MenuBar
+from wx import MenuItem
 
 from wx import NewIdRef as wxNewIdRef
 
@@ -49,7 +50,10 @@ class DemoOrthogonalRouting(App):
 
         self._diagramFrame.SetSizerProps(expand=True, proportion=1)
 
-        self._defaultDemoId: int = wxNewIdRef()
+        self._defaultDemoId:       int = wxNewIdRef()
+        self._showLeadLinesId:     int = wxNewIdRef()
+        self._showIntersectionsId: int = wxNewIdRef()
+        self._showConnectorPathId: int = wxNewIdRef()
 
         self._createApplicationMenuBar()
 
@@ -73,14 +77,41 @@ class DemoOrthogonalRouting(App):
 
         menuBar.Append(fileMenu, 'File')
 
+        viewMenu: Menu = Menu()
+
+        leadLinesItem:     MenuItem = viewMenu.AppendCheckItem(id=self._showLeadLinesId,     item='Show Lead Lines',    help='Toggle lead line overlay')
+        intersectionsItem: MenuItem = viewMenu.AppendCheckItem(id=self._showIntersectionsId, item='Show Intersections', help='Toggle intersection markers')
+        connectorPathItem: MenuItem = viewMenu.AppendCheckItem(id=self._showConnectorPathId, item='Show Routed Path',   help='Toggle routed connector path')
+
+        leadLinesItem.Check(True)
+        intersectionsItem.Check(True)
+        connectorPathItem.Check(True)
+
+        menuBar.Append(viewMenu, 'View')
+
         self._topLevelFrame.SetMenuBar(menuBar)
 
-        self._topLevelFrame.Bind(EVT_MENU, self._onDefaultDemo, id=self._defaultDemoId)
+        self._topLevelFrame.Bind(EVT_MENU, self._onDefaultDemo,           id=self._defaultDemoId)
+        self._topLevelFrame.Bind(EVT_MENU, self._onToggleLeadLines,       id=self._showLeadLinesId)
+        self._topLevelFrame.Bind(EVT_MENU, self._onToggleIntersections,   id=self._showIntersectionsId)
+        self._topLevelFrame.Bind(EVT_MENU, self._onToggleConnectorPath,   id=self._showConnectorPathId)
 
     def _onDefaultDemo(self, _event: CommandEvent):
 
         adapter: OrthogonalPathFinderAdapter = OrthogonalPathFinderAdapter(self._diagramGenerator)
         adapter.runDefaultDemo()
+        self._diagramFrame.Refresh()
+
+    def _onToggleLeadLines(self, event: CommandEvent):
+        self._diagramFrame.showLeadLines = event.IsChecked()
+        self._diagramFrame.Refresh()
+
+    def _onToggleIntersections(self, event: CommandEvent):
+        self._diagramFrame.showIntersections = event.IsChecked()
+        self._diagramFrame.Refresh()
+
+    def _onToggleConnectorPath(self, event: CommandEvent):
+        self._diagramFrame.showConnectorPath = event.IsChecked()
         self._diagramFrame.Refresh()
 
 

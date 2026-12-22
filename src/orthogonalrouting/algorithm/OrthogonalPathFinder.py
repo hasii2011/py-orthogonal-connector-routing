@@ -359,7 +359,20 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
 
     def calculatePathForConnector(self, targetConnector: Connector, searchAlgorithm: SearchAlgorithm) -> ShortestGraphPath:
         """
-        Ugh targetConnector updated !!!!
+        Calculate and store the orthogonal route on targetConnector.
+
+        When margin > 0, the routing grid stands off from each box edge by
+        margin pixels, so Dijkstra's path starts and ends on the margin lines
+        rather than on the box edges:
+
+            margin line (x=35)   Item 0 (left edge x=50)
+                    |            +--------------+
+                    |<-- 15px -->|              |
+                    +------------+   Item 0     |
+                         stub    +--------------+
+
+        Short stub segments are added at both ends to bridge that gap so the
+        rendered path attaches cleanly to each box instead of floating.
 
         Args:
             targetConnector:
@@ -368,12 +381,24 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
         Returns:
 
         """
+        sourceNode:      Node = targetConnector.sourceNode()
+        destinationNode: Node = targetConnector.destinationNode()
 
-        shortestPath: ShortestGraphPath = self.shortestPath(targetConnector.sourceNode(), targetConnector.destinationNode(), searchAlgorithm)
+        routedSource:      Node = self._offsetNodeForMargin(node=sourceNode,      orientation=targetConnector.sourceOrientation)
+        routedDestination: Node = self._offsetNodeForMargin(node=destinationNode, orientation=targetConnector.destinationOrientation)
+
+        shortestPath: ShortestGraphPath = self.shortestPath(routedSource, routedDestination, searchAlgorithm)
+
+        if self._margin > 0 and len(shortestPath.pathEdges) > 0:
+            targetConnector.connectorPath.append(Connection(sourceNode.position, routedSource.position))
+
         for pEdge in shortestPath.pathEdges:
             pathEdge: Edge = cast(Edge, pEdge)
             connection: Connection = Connection(pathEdge.source.position, pathEdge.destination.position)
             targetConnector.connectorPath.append(connection)
+
+        if self._margin > 0 and len(shortestPath.pathEdges) > 0:
+            targetConnector.connectorPath.append(Connection(routedDestination.position, destinationNode.position))
 
         return ShortestGraphPath()
 
@@ -468,6 +493,29 @@ class OrthogonalPathFinder(IOrthogonalPathFinder):
             detectedCollisions.append(detectedCollision)
 
         return detectedCollisions
+
+    def _offsetNodeForMargin(self, node: Node, orientation: ConnectorOrientation) -> Node:
+        """
+        Return the corresponding node on the margin-offset lead line for the
+        given connector orientation.
+
+        Args:
+            node:        Connector anchor point on the item edge.
+            orientation: Side of the item the connector attaches to.
+
+        Returns: A Node shifted outward by self._margin.
+        """
+        if self._margin == 0:
+            return node
+
+        if orientation == ConnectorOrientation.LEFT:
+            return Node(x=node.x - self._margin, y=node.y)
+        elif orientation == ConnectorOrientation.RIGHT:
+            return Node(x=node.x + self._margin, y=node.y)
+        elif orientation == ConnectorOrientation.TOP:
+            return Node(x=node.x, y=node.y - self._margin)
+        else:
+            return Node(x=node.x, y=node.y + self._margin)
 
     def _fromTopCollisionsToDetectedCollisions(self, topCollisions: TopCollisions) -> DetectedCollisions:
 

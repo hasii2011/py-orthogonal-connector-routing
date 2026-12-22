@@ -10,6 +10,8 @@ from orthogonalrouting.models.logicModels.Connector import Connector
 from tests.demo.DemoItem import DemoItems
 from tests.demo.DiagramGenerator import DiagramGenerator
 
+DEFAULT_MARGIN: int = 15
+
 
 class OrthogonalPathFinderAdapter:
     def __init__(self, diagramGenerator: DiagramGenerator):
@@ -18,6 +20,7 @@ class OrthogonalPathFinderAdapter:
 
         self._diagramGenerator:     DiagramGenerator     = diagramGenerator
         self._orthogonalPathFinder: OrthogonalPathFinder = OrthogonalPathFinder()
+        self._orthogonalPathFinder.margin = DEFAULT_MARGIN
 
     def runDefaultDemo(self):
 

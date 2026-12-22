@@ -89,7 +89,10 @@ class DemoDiagramFrame(ScrolledWindow):
         self._defaultFont: Font   = Font(DEFAULT_FONT_SIZE, FONTFAMILY_SWISS, FONTSTYLE_NORMAL, FONTWEIGHT_NORMAL)
         self._nameFont:    Font   = Font(DEFAULT_FONT_SIZE, FONTFAMILY_SWISS, FONTSTYLE_NORMAL, FONTWEIGHT_BOLD)
 
-        self._diagramGenerator: DiagramGenerator = cast(DiagramGenerator, None)
+        self._diagramGenerator:  DiagramGenerator = cast(DiagramGenerator, None)
+        self._showLeadLines:     bool             = True
+        self._showIntersections: bool             = True
+        self._showConnectorPath: bool             = True
 
         self.Bind(EVT_PAINT, self.onPaint)
 
@@ -100,6 +103,30 @@ class DemoDiagramFrame(ScrolledWindow):
     @diagramGenerator.setter
     def diagramGenerator(self, value):
         self._diagramGenerator = value
+
+    @property
+    def showLeadLines(self) -> bool:
+        return self._showLeadLines
+
+    @showLeadLines.setter
+    def showLeadLines(self, value: bool):
+        self._showLeadLines = value
+
+    @property
+    def showIntersections(self) -> bool:
+        return self._showIntersections
+
+    @showIntersections.setter
+    def showIntersections(self, value: bool):
+        self._showIntersections = value
+
+    @property
+    def showConnectorPath(self) -> bool:
+        return self._showConnectorPath
+
+    @showConnectorPath.setter
+    def showConnectorPath(self, value: bool):
+        self._showConnectorPath = value
 
     def onPaint(self, _event: PaintEvent):
 
@@ -119,15 +146,17 @@ class DemoDiagramFrame(ScrolledWindow):
 
         algorithmResults: Optional[AlgorithmResults] = self._diagramGenerator.algorithmResults
         if algorithmResults is not None:
-            self.drawConnections(dc=mem, connections=algorithmResults.connections)
-            self.drawIntersections(dc=mem, intersections=algorithmResults.intersections)
+            if self._showLeadLines is True:
+                self.drawConnections(dc=mem, connections=algorithmResults.connections)
+            if self._showIntersections is True:
+                self.drawIntersections(dc=mem, intersections=algorithmResults.intersections)
 
         demoItems: DemoItems = self._diagramGenerator.demoItems
         for idx, item in enumerate(demoItems):
             self.drawNode(dc=mem, item=item, name=f'Item {idx}')
 
         connector: Optional[Connector] = self._diagramGenerator.connector
-        if connector is not None:
+        if connector is not None and self._showConnectorPath is True:
             self.drawConnectorPath(dc=mem, connector=connector)
 
         dc.Blit(0, 0, w, h, mem, x, y)
