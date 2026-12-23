@@ -57,6 +57,8 @@ class CollisionDetection:
         collisionConnections: Connections = Connections([])
 
         if len(detectedCollisions) == 0:
+            # Emit the unobstructed near-side (TOP/LEFT) segment; the if/else below emits the far-side (BOTTOM/RIGHT) segment.
+            self._createConnection(data.startX, data.startY, data.endX, data.endY, collisionConnections)
             if data.isVertical is True:
                 self._createConnection(data.startX, data.oppositeSide, data.endX, data.maximum, collisionConnections)
             else:
