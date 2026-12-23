@@ -2,49 +2,53 @@
 from logging import Logger
 from logging import getLogger
 
-from orthogonalrouting.algorithm.OrthogonalPathFinder import OrthogonalPathFinder
-from orthogonalrouting.enumerations.ConnectorOrientation import ConnectorOrientation
-from orthogonalrouting.enumerations.SearchAlgorithm import SearchAlgorithm
-from orthogonalrouting.models.AlgorithmResults import AlgorithmResults
-from orthogonalrouting.models.logicModels.Connector import Connector
-from tests.demo.DemoItem import DemoItems
+from orthogonalrouting import DEFAULT_MARGIN
+from orthogonalrouting import RoutingBoxes
+from orthogonalrouting import RoutingResult
+from orthogonalrouting import RoutingRequest
+from orthogonalrouting import SearchAlgorithm
+from orthogonalrouting import OrthogonalRouter
+from orthogonalrouting import ConnectorEndpoint
+from orthogonalrouting import ConnectorOrientation
+
 from tests.demo.DiagramGenerator import DiagramGenerator
 
-DEFAULT_MARGIN: int = 15
+DEMO_MAX_WIDTH: int = 800
+DEMO_MAX_HEIGHT: int = 450
 
 
 class OrthogonalPathFinderAdapter:
-    def __init__(self, diagramGenerator: DiagramGenerator):
+    """
+    Runs the demo routing scenario via the public OrthogonalRouter facade.
+    """
 
+    def __init__(self, diagramGenerator: DiagramGenerator):
         self.logger: Logger = getLogger(__name__)
 
-        self._diagramGenerator:     DiagramGenerator     = diagramGenerator
-        self._orthogonalPathFinder: OrthogonalPathFinder = OrthogonalPathFinder()
-        self._orthogonalPathFinder.margin = DEFAULT_MARGIN
+        self._diagramGenerator: DiagramGenerator = diagramGenerator
+        self._router: OrthogonalRouter = OrthogonalRouter()
 
     def runDefaultDemo(self):
-
+        """
+        Populate the default demo boxes and compute the routed path.
+        """
         self._diagramGenerator.generateDefaultItems()
 
-        demoItems: DemoItems = self._diagramGenerator.demoItems
+        demoItems: RoutingBoxes = self._diagramGenerator.demoItems
+        request: RoutingRequest = RoutingRequest(
+            items=demoItems,
+            source=ConnectorEndpoint(item=demoItems[0], orientation=ConnectorOrientation.LEFT),
+            destination=ConnectorEndpoint(item=demoItems[3], orientation=ConnectorOrientation.RIGHT),
+            maxWidth=DEMO_MAX_WIDTH,
+            maxHeight=DEMO_MAX_HEIGHT,
+            margin=DEFAULT_MARGIN,
+            searchAlgorithm=SearchAlgorithm.Dijkstra,
+            simplify=True,
+        )
 
-        connector: Connector = Connector()
-        connector.source                 = demoItems[0]
-        connector.sourceOrientation      = ConnectorOrientation.LEFT
-        connector.destination            = demoItems[3]
-        connector.destinationOrientation = ConnectorOrientation.RIGHT
+        result: RoutingResult = self._router.route(request=request)
+        self._diagramGenerator.routingResult = result
 
-        results: AlgorithmResults = self._orthogonalPathFinder.orthogonalPath(items=demoItems,
-                                                                              maxWidth=800, maxHeight=450,
-                                                                              searchAlgorithm=SearchAlgorithm.Dijkstra, targetConnector=connector)
-
-        self._diagramGenerator.algorithmResults = results
-        self._diagramGenerator.connector        = connector
-
-        self.logger.info(f'{results.connections=}')
-        self.logger.info(f'{results.intersections=}')
-
-        self._drawPath(connector)
-
-    def _drawPath(self, connector):
-        pass
+        self.logger.info(f'{result.leadLines=}')
+        self.logger.info(f'{result.intersections=}')
+        self.logger.info(f'{result.waypoints=}')

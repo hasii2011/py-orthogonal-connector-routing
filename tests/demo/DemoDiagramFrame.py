@@ -24,19 +24,19 @@ from wx import PaintDC
 from wx import PaintEvent
 from wx import Pen
 from wx import PenInfo
+from wx import PenStyle
 from wx import ScrolledWindow
 from wx import Size
 from wx import WHITE
 from wx import WHITE_BRUSH
 from wx import Window
-from wx import PenStyle
 
-from orthogonalrouting.models.AlgorithmResults import AlgorithmResults
-from orthogonalrouting.models.Connection import Connections
-from orthogonalrouting.models.IInput import IInput
-from orthogonalrouting.models.logicModels.Connector import Connector
-from orthogonalrouting.models.Point import Points
-from tests.demo.DemoItem import DemoItems
+from orthogonalrouting import IInput
+from orthogonalrouting import Points
+from orthogonalrouting import Connections
+from orthogonalrouting import RoutingBoxes
+from orthogonalrouting import ConnectorPath
+from orthogonalrouting import RoutingResult
 from tests.demo.DiagramGenerator import DiagramGenerator
 
 DEFAULT_WIDTH = 6000
@@ -144,20 +144,22 @@ class DemoDiagramFrame(ScrolledWindow):
 
         self._drawGrid(memDC=mem, width=w, height=h, startX=x, startY=y)
 
-        algorithmResults: Optional[AlgorithmResults] = self._diagramGenerator.algorithmResults
-        if algorithmResults is not None:
+        routingResult: Optional[RoutingResult] = self._diagramGenerator.routingResult
+        if routingResult is not None:
             if self._showLeadLines is True:
-                self.drawConnections(dc=mem, connections=algorithmResults.connections)
+                self.drawConnections(dc=mem, connections=routingResult.leadLines)
             if self._showIntersections is True:
-                self.drawIntersections(dc=mem, intersections=algorithmResults.intersections)
+                self.drawIntersections(dc=mem, intersections=routingResult.intersections)
 
-        demoItems: DemoItems = self._diagramGenerator.demoItems
+        demoItems: RoutingBoxes = self._diagramGenerator.demoItems
         for idx, item in enumerate(demoItems):
-            self.drawNode(dc=mem, item=item, name=f'Item {idx}')
+            itemName: str = item.label
+            if itemName == '':
+                itemName = f'Item {idx}'
+            self.drawNode(dc=mem, item=item, name=itemName)
 
-        connector: Optional[Connector] = self._diagramGenerator.connector
-        if connector is not None and self._showConnectorPath is True:
-            self.drawConnectorPath(dc=mem, connector=connector)
+        if routingResult is not None and self._showConnectorPath is True:
+            self.drawConnectorPath(dc=mem, segments=routingResult.segments)
 
         dc.Blit(0, 0, w, h, mem, x, y)
 
@@ -223,20 +225,20 @@ class DemoDiagramFrame(ScrolledWindow):
         dc.SetPen(savePen)
         dc.SetBrush(saveBrush)
 
-    def drawConnectorPath(self, dc: DC, connector: Connector):
+    def drawConnectorPath(self, dc: DC, segments: ConnectorPath):
         """
-        Draw the routed orthogonal shortest path for connector on top of
+        Draw the routed orthogonal shortest path segments on top of
         the diagram items.
 
         Args:
-            dc:        Device context to draw onto.
-            connector: Connector whose connectorPath segments are rendered.
+            dc:       Device context to draw onto.
+            segments: Ordered path segments to render.
         """
         savePen: Pen = dc.GetPen()
         pathPen: Pen = Pen(PATH_COLOR, PATH_WIDTH)
         dc.SetPen(pathPen)
 
-        for segment in connector.connectorPath:
+        for segment in segments:
             dc.DrawLine(segment.start.x, segment.start.y, segment.end.x, segment.end.y)
 
         dc.SetPen(savePen)
