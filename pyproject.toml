@@ -46,5 +46,8 @@ Repository = 'https://github.com/hasii2011/py-orthogonal-connector-routing'
 [tool.setuptools.packages.find]
 where = ['src']
 
+[tool.setuptools.package-data]
+orthogonalrouting = ['py.typed']
+
 [tool.setuptools.dynamic]
 version = {attr = 'orthogonalrouting._version.__version__'}

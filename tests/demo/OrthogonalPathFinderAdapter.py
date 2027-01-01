@@ -26,7 +26,7 @@ class OrthogonalPathFinderAdapter:
         self.logger: Logger = getLogger(__name__)
 
         self._diagramGenerator: DiagramGenerator = diagramGenerator
-        self._router: OrthogonalRouter = OrthogonalRouter()
+        self._router:           OrthogonalRouter = OrthogonalRouter()
 
     def runDefaultDemo(self):
         """

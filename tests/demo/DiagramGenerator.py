@@ -17,7 +17,7 @@ class DiagramGenerator:
     def __init__(self):
         self.logger: Logger = getLogger(__name__)
 
-        self._demoItems: RoutingBoxes = []
+        self._demoItems:     RoutingBoxes = []
         self._routingResult: Optional[RoutingResult] = None
 
     @property
